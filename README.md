@@ -11,20 +11,28 @@ Go deeper article grounded in the Key implementation.
 
 The repository is maintained at [tvr-works/key-site](https://github.com/tvr-works/key-site).
 Cloudflare Pages serves `key.tvr.works` from this repository’s `main` branch.
-The existing `key-site` Pages project runs `npm run build` and publishes `dist/`.
-Its GitHub integration must have access to the organization repository.
+Other branches publish previews. For both environments, Pages runs
+`npm run ci:gate && npm run build` and publishes `dist/` only after GitHub
+Actions passes for the pushed branch and commit. See the
+[deployment runbook](docs/ci-deployment.md) for verification and recovery.
 
 ## Local development
 
-Use the pinned Node.js 26.13.0 (`.node-version`) and npm 11.20.0 (`packageManager`).
-Build and CI check the runtime versions before validation.
+Use Node.js 26.13.0 from [`.node-version`](.node-version) and npm 11.20.0 from
+`packageManager` in [`package.json`](package.json). If you use fnm, run
+`fnm install` and `fnm use` in the repository root to select the pinned Node version.
+Check both versions before installing the locked dependencies.
 
 ```sh
+npm run check:runtime
 npm ci
 npm run dev
 ```
 
-For the production page:
+If your shell does not automatically switch versions, you can also run a
+single command with `fnm exec --using=26.13.0 npm run check:runtime`.
+
+To preview the production build locally, run the following commands.
 
 ```sh
 npm run build
@@ -96,31 +104,22 @@ chapters share a contained overview/article surface; mobile articles use documen
 scrolling. Playback runs only while at least half of the active demo is visible,
 independently of the chapter navigation and article length.
 
-Dependencies are pinned to current stable releases as of September 6, 2026.
-Oxlint provides React, TypeScript, and accessibility linting. The scaffold's
-TypeScript ESLint version did not support the current TypeScript 7 release;
-Oxlint avoids forcing incompatible peer dependencies.
-
 ## Checks
 
+To run the same checks as CI after `npm ci`, install Chromium and WebKit
+with `npx playwright install chromium webkit` if needed, then run the following.
+
 ```sh
-npm run typecheck
-npm run lint
-npm test
-npm run build
+npm audit --audit-level=high
+npm run check
+SITE_DEPLOYMENT_MODE=preview npm run test:browser
+SITE_DEPLOYMENT_MODE=production npm run test:artifact
 ```
 
-The tests cover playback transitions, browser visibility signals, reduced-motion
-startup, responsive keyboard navigation, inline reading focus and scroll navigation, clipboard
-success/failure, and automated accessibility rules. DOM tests use jsdom; they do
-not prove rendered layout, color contrast, or assistive-technology behavior.
-See `docs/overhaul.md` for the browser review and remaining verification limits.
-
-Run `npm run check` for formatting, lint, types, and unit checks. Run
-`npm run test:browser` for the focused Chromium/WebKit suite, or
-`SITE_DEPLOYMENT_MODE=preview npm run test:browser` to exercise preview edge
-indexing. `npm run test:artifact` checks the public static artifact. See
-`docs/ci-deployment.md` for CI, the pending Cloudflare gate cutover, runtime
-pins, delivery/security policies, deployment identity checks, and recovery.
-
-Production and branch previews now wait for successful CI for their exact commit before Cloudflare publication. The existing Pages project, public production content, and preview exclusion policy remain in place; see [the deployment runbook](docs/ci-deployment.md).
+`npm run check` verifies the runtime, formatting, lint rules, types, and unit
+tests. Both browser commands build the site and enforce size budgets.
+The preview suite exercises playback, keyboard navigation, reduced motion,
+clipboard behavior, accessibility, and preview indexing. The production suite
+checks static delivery and indexing. Use the
+[hosted checks](docs/ci-deployment.md#deployment-smoke-check-and-recovery)
+to verify the deployed commit and actual Cloudflare responses.
