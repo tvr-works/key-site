@@ -1,7 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react"
 import { ArrowUpRight, Check, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { installCommand, setupUrl } from "@/content/chapters"
+import {
+  installCommand,
+  releaseDocsUrl,
+  releaseVersion,
+  setupUrl,
+} from "@/content/chapters"
 
 export function InstallSection() {
   const [feedback, setFeedback] = useState<"idle" | "copied" | "failed">("idle")
@@ -28,11 +33,19 @@ export function InstallSection() {
       <div>
         <p className="eyebrow text-muted-foreground">macOS 26+</p>
         <h2 id="install-title" className="install-title">
-          Install key.
+          Install Key.
         </h2>
-        <a className="inline-link mt-8" href={setupUrl}>
-          Set up your vault <ArrowUpRight aria-hidden="true" />
-        </a>
+        <div className="mt-8 flex flex-wrap gap-x-6">
+          <a className="inline-link" href={setupUrl}>
+            Set up your vault <ArrowUpRight aria-hidden="true" />
+          </a>
+          <a
+            className="inline-link"
+            href={`${releaseDocsUrl}/docs/release.md#${releaseVersion.replaceAll(".", "")}`}
+          >
+            What’s new in {releaseVersion} <ArrowUpRight aria-hidden="true" />
+          </a>
+        </div>
       </div>
       <div className="install-instructions">
         <h3 className="eyebrow mb-5 text-muted-foreground">

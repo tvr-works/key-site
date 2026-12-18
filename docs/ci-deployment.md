@@ -58,7 +58,7 @@ Checks include runtime/formatting, existing Oxlint and TypeScript checks, Vitest
 and public/preview artifact delivery. Vitest and Playwright reject focused tests
 in CI. React/Vite SSR and the existing component tests remain in place.
 
-The browser suite covers hydration, all four chapters, keyboard orientation,
+The browser suite covers hydration, all five chapters, keyboard orientation,
 article headings in view, pane/demo resets, clipboard success/failure, layout
 across the mobile breakpoint, contrast, reduced motion, and real observer-driven
 playback with normal motion. It uses desktop Chromium and narrow WebKit.
@@ -204,7 +204,7 @@ Base UI primitives are retained.
 
 `inline-link` replaces the ambiguous `text-link` class without changing its CSS.
 Two unused marker classes were removed after checking all source references.
-Playback writes only `--chapter-progress`; the stylesheet owns its transform.
+Playback supplies `--chapter-progress` and `--step-progress`. The stylesheet owns their transforms.
 This uses the inline-style rule's standard custom-property support, not an
 exception. Existing primitive values use scale values or named theme tokens
 for control radii, small text, secondary hover color, tab height, and dialog

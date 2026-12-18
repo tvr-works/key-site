@@ -4,12 +4,22 @@ export const chapters = [
     number: "01",
     label: "Use",
     title: "Secrets in your terminal.",
-    description: "Store passwords, API keys, and authenticator secrets.",
-    detail: "Use Key in pipes and scripts",
+    description:
+      "Store passwords, API keys, and authenticator secrets. Copy them or pipe them between your favorite tools.",
+    detail: "Make Key part of your shell.",
+  },
+  {
+    id: "run",
+    number: "02",
+    label: "Run",
+    title: "Secrets for the tools you run.",
+    description:
+      "Give applications, scripts, and builds the secrets they need as environment variables. No .env file required.",
+    detail: "Run commands with secrets from your vault.",
   },
   {
     id: "authenticate",
-    number: "02",
+    number: "03",
     label: "Authenticate",
     title: "Your presence opens it.",
     description:
@@ -18,7 +28,7 @@ export const chapters = [
   },
   {
     id: "sync",
-    number: "03",
+    number: "04",
     label: "Sync",
     title: "Safe sync.\nYour choice of provider.",
     description:
@@ -27,18 +37,20 @@ export const chapters = [
   },
   {
     id: "recover",
-    number: "04",
+    number: "05",
     label: "Recover",
     title: "Keep access when a Mac is lost.",
     description:
-      "With two or more Macs enrolled, losing one doesn’t mean losing access to your vault.",
-    detail: "Device continuity and planned hardware recovery",
+      "Authorize a replacement from another enrolled Mac, or recover with a registered hardware key and your encrypted vault files.",
+    detail: "Device continuity and hardware recovery",
   },
 ] as const
 
 export type Chapter = (typeof chapters)[number]
 
 export const projectUrl = "https://github.com/tvr-works/key"
+export const releaseVersion = "0.5.0"
+export const releaseDocsUrl = `${projectUrl}/blob/v${releaseVersion}`
 export const installCommand =
   "brew tap tvr-works/tap && brew install --cask tvr-works/tap/key"
 

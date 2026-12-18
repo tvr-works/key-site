@@ -10,9 +10,15 @@ test(
     const response = await request.get("/")
     expect(response.status()).toBe(200)
     const html = await response.text()
-    for (const id of ["use", "authenticate", "sync", "recover"])
+    for (const id of ["use", "run", "authenticate", "sync", "recover"])
       expect(html).toContain(`id="details-${id}"`)
     await page.goto("/")
+    await expect(
+      page.getByRole("link", { name: "What’s new in 0.5.0" })
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/tvr-works/key/blob/v0.5.0/docs/release.md#050"
+    )
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://key.tvr.works/"
@@ -121,6 +127,12 @@ test.describe("without application JavaScript", () => {
       await expect(
         page.getByRole("link", { name: "support@tvr.works" })
       ).toHaveAttribute("href", "mailto:support@tvr.works")
+      await expect(
+        page.getByRole("link", { name: "Key vault documentation" })
+      ).toHaveAttribute(
+        "href",
+        "https://github.com/tvr-works/key/blob/v0.5.0/README.md#how-key-protects-a-vault"
+      )
       await page.getByRole("link", { name: "Key home" }).click()
       await expect(page).toHaveURL(/\/$/)
     }
@@ -133,7 +145,7 @@ test.describe("without application JavaScript", () => {
       expect(response?.status()).toBe(200)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       await expect(
-        page.getByRole("article", { name: "Use Key in pipes and scripts" })
+        page.getByRole("article", { name: "Make Key part of your shell." })
       ).toBeVisible()
       const missing = await page.goto("/missing-ci-check")
       expect(missing?.status()).toBe(404)
@@ -144,7 +156,7 @@ test.describe("without application JavaScript", () => {
         "content",
         "noindex"
       )
-      await page.getByRole("link", { name: "Back to key" }).click()
+      await page.getByRole("link", { name: "Back to Key", exact: true }).click()
       await expect(page).toHaveURL(/\/$/)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     }

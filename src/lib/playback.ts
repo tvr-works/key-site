@@ -1,41 +1,73 @@
-export const CHAPTER_DURATION_MS = 12_000
+import { chapters } from "@/content/chapters"
+import { runExamples, useExamples } from "@/content/command-walkthrough"
+
+function chapterTiming(durations: number[]) {
+  let totalMs = 0
+  const steps = durations.map((durationMs) => {
+    const startMs = totalMs
+    totalMs += durationMs
+    return { startMs, durationMs }
+  })
+  return { steps, totalMs }
+}
+
+const timing = {
+  use: chapterTiming(useExamples.map((example) => example.durationMs)),
+  run: chapterTiming(runExamples.map((example) => example.durationMs)),
+  authenticate: chapterTiming([12_000]),
+  sync: chapterTiming([20_000]),
+  recover: chapterTiming([24_000]),
+}
 
 export interface PlaybackState {
   index: number
+  step: number
   elapsedMs: number
   paused: boolean
 }
 
 export type PlaybackEvent =
   | { type: "select"; index: number }
+  | { type: "selectStep"; step: number }
   | { type: "pause" }
   | { type: "play" }
   | { type: "tick"; deltaMs: number }
 
 export const initialPlayback: PlaybackState = {
   index: 0,
+  step: 0,
   elapsedMs: 0,
   paused: false,
 }
 
-// The chapter clock is independent of rendering, focus, and observer APIs.
+export function stepProgress(state: PlaybackState) {
+  const { steps } = timing[chapters[state.index].id]
+  return state.elapsedMs / steps[state.step].durationMs
+}
+
+export function chapterProgress(state: PlaybackState) {
+  const { steps, totalMs } = timing[chapters[state.index].id]
+  return (steps[state.step].startMs + state.elapsedMs) / totalMs
+}
+
 // The hook only delivers ticks while the experience is visible and running.
 export function advancePlayback(
   state: PlaybackState,
-  event: PlaybackEvent,
-  count: number,
-  durationMs = CHAPTER_DURATION_MS
+  event: PlaybackEvent
 ): PlaybackState {
+  const { steps } = timing[chapters[state.index].id]
   switch (event.type) {
     case "select":
+      if (!Number.isInteger(event.index) || !chapters[event.index]) return state
+      return { ...initialPlayback, index: event.index, paused: true }
+    case "selectStep":
       if (
-        !Number.isInteger(event.index) ||
-        event.index < 0 ||
-        event.index >= count
-      ) {
+        !Number.isInteger(event.step) ||
+        event.step < 0 ||
+        event.step >= steps.length
+      )
         return state
-      }
-      return { index: event.index, elapsedMs: 0, paused: true }
+      return { ...state, step: event.step, elapsedMs: 0, paused: true }
     case "pause":
       return state.paused ? state : { ...state, paused: true }
     case "play":
@@ -49,10 +81,13 @@ export function advancePlayback(
         return state
       }
       const elapsedMs = state.elapsedMs + event.deltaMs
-      if (elapsedMs >= durationMs) {
-        return { index: (state.index + 1) % count, elapsedMs: 0, paused: false }
-      }
-      return { ...state, elapsedMs }
+      if (elapsedMs < steps[state.step].durationMs)
+        return { ...state, elapsedMs }
+
+      // Start each example with its full reading time, even after a late frame.
+      if (state.step + 1 < steps.length)
+        return { ...state, step: state.step + 1, elapsedMs: 0 }
+      return { ...initialPlayback, index: (state.index + 1) % chapters.length }
     }
   }
 }

@@ -101,7 +101,7 @@ export async function verifyDeployment({
   }
 
   const { response, document } = await getPublicPage("/")
-  for (const id of ["use", "authenticate", "sync", "recover"])
+  for (const id of ["use", "run", "authenticate", "sync", "recover"])
     assert.ok(
       document.getElementById(`details-${id}`)?.textContent.trim(),
       `Prerendered ${id} article`

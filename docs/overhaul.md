@@ -1,6 +1,11 @@
-# Marketing site overhaul
+# Marketing site overhaul (September 2026 archive)
 
-## Scope
+This document records the original four-chapter site and its verification.
+For Key 0.5.0, see [Chapter content](chapter-content.md) for the current
+five chapters, demo playback, and hardware recovery support. Run now follows
+Use, and hardware recovery has shipped in Stable since Key 0.3.0.
+
+## Original scope
 
 Implementation on `codex/marketing-overhaul`. Publishing the branch and draft PR is approved; deployment remains separate.
 
@@ -28,7 +33,7 @@ This replaces the small static site's global animation loop with React
 components and one playback owner. The added toolchain supports the planned
 interactive chapters, keyboard navigation, and future content changes.
 
-## Interaction contract
+## Original interaction contract
 
 - The hero does not change with chapter selection.
 - Automatic playback starts only when the chapter rail is visible.

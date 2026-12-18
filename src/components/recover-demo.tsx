@@ -62,27 +62,22 @@ export function RecoverDemo() {
           </div>
         </div>
         <figcaption className="recover-caption">
-          Back up your vault files, too. A surviving enrolled Mac can authorize
-          a replacement with its own Secure Enclave keys. Adding or revoking a
-          Mac creates a fresh vault key and re-encrypts the current vault for
-          the Macs that retain access.
+          Back up your vault files. An enrolled Mac can approve a replacement.
+          Adding or removing a Mac rotates the vault key and re-encrypts the
+          current vault.
         </figcaption>
       </figure>
       <section
-        className="recover-planned"
+        className="recover-hardware"
         aria-labelledby="hardware-recovery-title"
       >
         <RecoveryKeys />
         <div>
-          <div className="recover-plan-heading">
-            <h3 id="hardware-recovery-title">Physical-key recovery</h3>
-            <span className="recover-plan-label">Planned</span>
-          </div>
+          <h3 id="hardware-recovery-title">Physical-key recovery</h3>
           <p>
-            A fallback even if every enrolled Mac is lost. With your vault
-            files, either a registered primary or backup PIV hardware key would
-            recover access independently. Keep them separate so losing one
-            leaves another way back in.
+            If you lose every Mac, you’ll need a PIV key registered in advance
+            and the complete vault files. Register a spare and store it
+            separately.
           </p>
         </div>
       </section>

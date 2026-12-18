@@ -10,11 +10,6 @@ export function FeatureDetails({ chapter }: { chapter: Chapter }) {
       <div className="detail-body">
         {detail.sections.map((section) => (
           <section className="detail-section" key={section.heading}>
-            {section.label && (
-              <p className="eyebrow mb-3 text-muted-foreground">
-                {section.label}
-              </p>
-            )}
             <h4>{section.heading}</h4>
             {section.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>

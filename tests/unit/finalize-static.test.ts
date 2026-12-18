@@ -34,7 +34,7 @@ function finalize(context: Record<string, string | undefined>) {
   writeFileSync(
     join(directory, "dist/index.html"),
     '<link rel="canonical" href="https://key.tvr.works/">' +
-      ["use", "authenticate", "sync", "recover"]
+      ["use", "run", "authenticate", "sync", "recover"]
         .map((id) => `<article id="details-${id}">Content</article>`)
         .join("")
   )
