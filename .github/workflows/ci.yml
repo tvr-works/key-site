@@ -17,14 +17,14 @@ jobs:
   validate:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --init --ipc=host
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -35,7 +35,14 @@ jobs:
             npm install --global "npm@$npm_version" --ignore-scripts --no-fund
           fi
           npm run check:runtime
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const p = JSON.parse(fs.readFileSync("package.json", "utf8")); assert.equal(p.devDependencies["@playwright/test"], "1.64.1", "Update the Playwright image, digest, and package pin together.");'
+          node --input-type=module <<'EOF'
+          import fs from "node:fs"
+          import assert from "node:assert/strict"
+          const { devDependencies } = JSON.parse(fs.readFileSync("package.json", "utf8"))
+          for (const name of ["@playwright/test", "playwright-core"]) {
+            assert.equal(devDependencies[name], "1.66.1", `Update ${name} with the Playwright image and digest.`)
+          }
+          EOF
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run check
@@ -51,7 +58,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/production
       - name: Save validated static artifact
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-${{ github.sha }}-${{ github.run_attempt }}
           path: dist/
@@ -60,7 +67,7 @@ jobs:
           retention-days: 7
       - name: Save browser failure evidence
         if: failure() && !cancelled()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-failure-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

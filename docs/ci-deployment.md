@@ -40,7 +40,7 @@ The 12-minute job limit leaves queue allowance within the publication gate.
 The exact push SHA, rather than the PR merge ref, is the publication authority.
 
 Blacksmith's `blacksmith-4vcpu-ubuntu-2404` runner uses the digest-pinned
-Playwright 1.64.1 Noble image. `@playwright/test` and `playwright-core` are pinned
+Playwright 1.66.1 Noble image. `@playwright/test` and `playwright-core` are pinned
 to that version; the workflow checks compatibility before installing packages.
 Update package pins, image tag, digest, and compatibility check together.
 The image already contains browser binaries and Linux dependencies. Cache npm
@@ -161,17 +161,18 @@ Do not weaken the gate or add stored deployment credentials to recover.
 
 ## Dependency audit
 
-The initial audit found 10 high and one critical finding. Compatible transitive
-refreshes plus targeted Vite 8.2.4 and Sharp 0.35.5 patches and shadcn CLI 4.22.1
-remove those blockers. React, Base UI, Tailwind, TypeScript, and Vitest versions
-are unchanged. The remaining eight findings are low/moderate in development
-tooling; the high/critical threshold passes without exclusions or `--force`.
-Review the current registry audit during every CI run rather than treating this
-record as an ongoing clean bill of health.
+Use `npm outdated` to review direct package pins and `npm audit` to check the
+entire lockfile. CI blocks high and critical findings. Review lower-severity
+findings against the build, test and browser code paths before merging.
+After refreshing the lockfile, run a clean `npm ci` and both browser suites.
+
+The axe accessibility checks in jsdom use `@napi-rs/canvas` to measure text
+when identifying icon ligatures. Keep it as a development dependency.
+Chromium and WebKit cover layout and contrast in the rendered site.
 
 ## shadcn lint enforcement
 
-`npm run lint` loads pinned `@shadcn/lint` 0.2.5 through Oxlint 1.81's JS-plugin
+`npm run lint` loads pinned `@shadcn/lint` 0.2.5 through Oxlint 1.98's JS-plugin
 bridge. The app pins `cn` 0.5.2, so the plugin reads the same project grammar
 used for class merging instead of falling back to its bundled grammar. Node
 26.13.0 and npm 11.20.0 remain pinned. The CLI's transitive copies of `cn` are
