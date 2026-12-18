@@ -261,6 +261,7 @@ test.describe("normal motion and real observers", () => {
     await play.click()
     await expect(demo).toBeInViewport({ ratio: 1 })
     await expect(pipe).toHaveAttribute("aria-pressed", "true")
+    expect(await progress()).toBeGreaterThanOrEqual(paused)
     await expect.poll(progress).toBeGreaterThan(paused)
 
     // Reading manually must still pause after Play interrupts a jump.
@@ -276,6 +277,41 @@ test.describe("normal motion and real observers", () => {
     await expect(pane).toHaveJSProperty("scrollTop", 0)
     await expect.poll(progress).toBeGreaterThan(atEnd)
   })
+
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 1280, height: 720 },
+  ]) {
+    test(`Play reveals Run after the page and article both scroll at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      await page.goto("/#explore")
+      await page.getByRole("tab", { name: /02\s*Run/ }).click()
+      const example = page.getByRole("button", { name: "03 Test" })
+      const play = page.getByRole("button", { name: "Play chapters" })
+      const demo = page.getByRole("figure")
+      await example.click()
+      await page.getByRole("button", { name: "Go deeper" }).click()
+      await expect(
+        page.getByRole("heading", { name: chapters[1].detail, exact: true })
+      ).toBeInViewport()
+
+      // Leave Play visible near the top, with the overview above the window.
+      await play.evaluate((el) =>
+        window.scrollBy({
+          top: el.getBoundingClientRect().top - 90,
+          behavior: "instant",
+        })
+      )
+      await expect(play).toBeInViewport({ ratio: 1 })
+      await expect(demo).not.toBeInViewport()
+      await play.click()
+      await expect(demo).toBeInViewport({ ratio: 1 })
+      await expect(example).toHaveAttribute("aria-pressed", "true")
+      await expect.poll(() => stepFill(example)).toBeGreaterThan(0)
+    })
+  }
 
   test("on phones Add waits for the demo and keeps playing past the chapter tabs", async ({
     page,

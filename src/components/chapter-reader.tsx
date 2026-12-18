@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Ref } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -24,7 +24,7 @@ export function ChapterReader({
   chapter: Chapter
   active: boolean
   compact: boolean
-  demoRef: Ref<HTMLDivElement>
+  demoRef: (node: HTMLDivElement | null) => void
   playback: PlaybackState
   onSelectStep: (step: number) => void
   onRead: () => void
@@ -32,6 +32,15 @@ export function ChapterReader({
 }) {
   const viewport = useRef<HTMLDivElement>(null)
   const returningToDemo = useRef(false)
+  const wasPaused = useRef(playback.paused)
+  const demo = useRef<HTMLDivElement>(null)
+  const trackDemo = useCallback(
+    (node: HTMLDivElement | null) => {
+      demo.current = node
+      demoRef(node)
+    },
+    [demoRef]
+  )
   const overview = useRef<HTMLDivElement>(null)
   const overviewHeading = useRef<HTMLHeadingElement>(null)
   const article = useRef<HTMLElement>(null)
@@ -43,13 +52,19 @@ export function ChapterReader({
     if (active && viewport.current) viewport.current.scrollTop = 0
   }, [active])
 
-  // Play stays visible beside a desktop article, even during a smooth jump.
+  // Only explicit Play should move the page. Reset the inner reader before
+  // revealing the demo, since the page can also have scrolled past it.
   useEffect(() => {
-    const pane = viewport.current
+    const resuming = wasPaused.current && !playback.paused
+    wasPaused.current = playback.paused
     returningToDemo.current = false
-    if (!active || playback.paused || !pane?.scrollTop) return
-    returningToDemo.current = true
-    pane.scrollTo({ top: 0, behavior: "instant" })
+    if (!active || !resuming) return
+    const pane = viewport.current
+    if (pane?.scrollTop) {
+      returningToDemo.current = true
+      pane.scrollTo({ top: 0, behavior: "instant" })
+    }
+    demo.current?.scrollIntoView({ block: "nearest", behavior: "instant" })
   }, [active, playback.paused])
 
   // On mobile the document owns scrolling. Pause when the article enters view,
@@ -116,7 +131,7 @@ export function ChapterReader({
           </p>
         </div>
         {active && (
-          <div ref={demoRef}>
+          <div ref={trackDemo}>
             {chapter.id === "use" || chapter.id === "run" ? (
               <CommandDemo
                 mode={chapter.id}
