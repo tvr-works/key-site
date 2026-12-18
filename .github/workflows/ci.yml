@@ -15,20 +15,26 @@ concurrency:
 
 jobs:
   validate:
+    name: >-
+      ${{ github.event_name == 'pull_request' && 'PR merge validation' ||
+          github.event_name == 'push' && 'Pages deployment gate' ||
+          'Manual validation' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
       options: --init --ipc=host
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out site source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Set up Node.js and npm cache
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
-      - name: Pin npm and check browser image compatibility
+      - name: Verify Node.js, npm and Playwright versions
         run: |
           npm_version=$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).packageManager.split('@')[1]")
           if [ "$(npm --version)" != "$npm_version" ]; then
@@ -43,20 +49,23 @@ jobs:
             assert.equal(devDependencies[name], "1.66.1", `Update ${name} with the Playwright image and digest.`)
           }
           EOF
-      - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run check
-      - name: Verify preview delivery and browser interactions
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Audit dependencies for high and critical vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Check formatting, lint, types and unit tests
+        run: npm run check
+      - name: Test the preview build in Chromium and WebKit
         run: npm run test:browser
         env:
           SITE_DEPLOYMENT_MODE: preview
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/preview
-      - name: Verify public artifact
+      - name: Verify production build and indexing
         run: npm run test:artifact
         env:
           SITE_DEPLOYMENT_MODE: production
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/production
-      - name: Save validated static artifact
+      - name: Upload verified site build
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -65,7 +74,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
-      - name: Save browser failure evidence
+      - name: Upload browser failure reports and traces
         if: failure() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

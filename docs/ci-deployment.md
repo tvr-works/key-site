@@ -33,11 +33,17 @@ Do not add company-site's `VITE_SITE_INDEXING` or change Key's crawler files.
 
 ## Validation
 
-`Site checks` runs on every branch push and on pull requests. The workflow uses
-read-only repository permissions, disables persisted checkout credentials,
-pins actions by commit SHA, and cancels superseded runs per workflow/ref.
+`Site checks` labels each run by what it validates.
+
+- **PR merge validation** tests the proposed merge into the target branch.
+- **Pages deployment gate** tests the pushed commit. Cloudflare waits for this
+  run to pass on the exact branch and commit before publishing.
+- **Manual validation** tests the selected ref on demand. It cannot authorize
+  a deployment.
+
+The workflow uses read-only repository permissions, disables persisted checkout
+credentials, pins actions by commit SHA, and cancels superseded runs per workflow/ref.
 The 12-minute job limit leaves queue allowance within the publication gate.
-The exact push SHA, rather than the PR merge ref, is the publication authority.
 
 Blacksmith's `blacksmith-4vcpu-ubuntu-2404` runner uses the digest-pinned
 Playwright 1.66.1 Noble image. `@playwright/test` and `playwright-core` are pinned
