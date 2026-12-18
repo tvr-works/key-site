@@ -31,6 +31,7 @@ export function ChapterReader({
   onExploreRun?: () => void
 }) {
   const viewport = useRef<HTMLDivElement>(null)
+  const returningToDemo = useRef(false)
   const overview = useRef<HTMLDivElement>(null)
   const overviewHeading = useRef<HTMLHeadingElement>(null)
   const article = useRef<HTMLElement>(null)
@@ -41,6 +42,15 @@ export function ChapterReader({
   useEffect(() => {
     if (active && viewport.current) viewport.current.scrollTop = 0
   }, [active])
+
+  // Play stays visible beside a desktop article, even during a smooth jump.
+  useEffect(() => {
+    const pane = viewport.current
+    returningToDemo.current = false
+    if (!active || playback.paused || !pane?.scrollTop) return
+    returningToDemo.current = true
+    pane.scrollTo({ top: 0, behavior: "instant" })
+  }, [active, playback.paused])
 
   // On mobile the document owns scrolling. Pause when the article enters view,
   // including readers who reach it without using the jump control.
@@ -82,7 +92,18 @@ export function ChapterReader({
 
   const content = (
     <>
-      <div className="chapter-overview" ref={overview} onPointerDown={onRead}>
+      <div
+        className="chapter-overview"
+        ref={overview}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "touch") onRead()
+        }}
+        onPointerUp={(event) => {
+          // Native scrolling cancels a touch pointer before pointerup.
+          if (event.pointerType === "touch") onRead()
+        }}
+        onContextMenu={onRead}
+      >
         <div className="chapter-heading">
           <p className="eyebrow text-muted-foreground">
             {chapter.number} / {chapter.label}
@@ -170,7 +191,14 @@ export function ChapterReader({
         "aria-label": `${chapter.label} overview and explanation`,
         role: "region",
         onScroll: (event) => {
-          if (active && event.currentTarget.scrollTop > 0) onRead()
+          const pane = event.currentTarget
+          if (!active) return
+          if (returningToDemo.current) {
+            // Chromium can deliver a final smooth-scroll delta after Play.
+            if (pane.scrollTop > 0)
+              pane.scrollTo({ top: 0, behavior: "instant" })
+            else returningToDemo.current = false
+          } else if (pane.scrollTop > 0) onRead()
         },
       }}
     >

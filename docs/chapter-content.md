@@ -80,8 +80,11 @@ Test 12 seconds each and Develop and Automate 8 each. Authenticate, Sync and
 Recover get 12, 20 and 24 seconds respectively.
 The rail tracks elapsed time across the chapter. The selected example’s underline tracks its
 own interval and stays solid with reduced motion.
-Pressing the terminal or focusing a control pauses playback. Play resumes the
-remaining time. Selecting an example pauses at the start of that example.
+The clock runs while the page is visible and at least half the demo is in view.
+Swiping through the overview lets playback continue. Tapping the demo, selecting
+text with a mouse or reading an article pauses it. Play resumes the remaining
+time and returns a desktop reader to the overview. Back to overview keeps playback
+paused. Selecting an example pauses at the start of that example.
 Returning to a chapter restores its first example. Explore Run moves focus from the Use article to the Run tab and
 brings the overview into view. Reduced motion suppresses the transitions.
 Examples never run commands, access a vault or write to the clipboard.

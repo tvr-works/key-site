@@ -1,5 +1,5 @@
 import { SiteFooter } from "@/components/site-footer"
-import { projectUrl } from "@/content/chapters"
+import { projectUrl, releaseDocsUrl } from "@/content/chapters"
 
 // Keep the public address readable on Cloudflare without JavaScript.
 const supportEmailHtml =
@@ -63,9 +63,7 @@ export function PrivacyPage() {
               Older Keychain-backed vaults (format v2) use a local Keychain item
               or an existing item synced through iCloud Keychain, depending on
               the vault’s settings. See the{" "}
-              <a
-                href={`${projectUrl}/blob/v0.4.1/README.md#how-key-protects-a-vault`}
-              >
+              <a href={`${releaseDocsUrl}/README.md#how-key-protects-a-vault`}>
                 Key vault documentation
               </a>{" "}
               for how the formats differ.

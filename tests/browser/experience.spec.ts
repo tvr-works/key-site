@@ -1,4 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright"
+import type { Locator } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { chapters, installCommand } from "../../src/content/chapters"
 import {
@@ -234,8 +235,48 @@ test("rendered chapters and their articles pass accessibility rules including co
   }
 })
 
+function stepFill(step: Locator) {
+  return step.evaluate(
+    (el) => new DOMMatrix(getComputedStyle(el, "::after").transform).a
+  )
+}
+
 test.describe("normal motion and real observers", () => {
   test.use({ reducedMotion: "no-preference" })
+  test("Play returns from a desktop article and resumes the selected example", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto("/#explore")
+    const pipe = page.getByRole("button", { name: "04 Pipe" })
+    const progress = () => stepFill(pipe)
+    const play = page.getByRole("button", { name: "Play chapters" })
+    await pipe.click()
+    await play.click()
+    await expect.poll(progress).toBeGreaterThan(0.08)
+    await page.getByRole("button", { name: "Go deeper" }).click()
+    const demo = page.getByRole("figure")
+    await expect(demo).not.toBeInViewport()
+    const paused = await progress()
+    await play.click()
+    await expect(demo).toBeInViewport({ ratio: 1 })
+    await expect(pipe).toHaveAttribute("aria-pressed", "true")
+    await expect.poll(progress).toBeGreaterThan(paused)
+
+    // Reading manually must still pause after Play interrupts a jump.
+    const pane = page.getByRole("region", {
+      name: "Use overview and explanation",
+    })
+    await pane.evaluate((el) =>
+      el.scrollTo({ top: el.scrollHeight, behavior: "instant" })
+    )
+    await expect(play).toBeVisible()
+    const atEnd = await progress()
+    await play.click()
+    await expect(pane).toHaveJSProperty("scrollTop", 0)
+    await expect.poll(progress).toBeGreaterThan(atEnd)
+  })
+
   test("on phones Add waits for the demo and keeps playing past the chapter tabs", async ({
     page,
   }) => {
@@ -244,10 +285,7 @@ test.describe("normal motion and real observers", () => {
     const rail = page.locator(".chapter-rail")
     const demo = page.getByRole("figure")
     const add = page.getByRole("button", { name: "01 Add" })
-    const fill = () =>
-      add.evaluate(
-        (el) => new DOMMatrix(getComputedStyle(el, "::after").transform).a
-      )
+    const fill = () => stepFill(add)
     await expect(rail).toBeInViewport({ ratio: 0.25 })
     await expect(demo).not.toBeInViewport()
     // Give the real observer and animation clock time to run on the hero.
@@ -278,10 +316,7 @@ test.describe("normal motion and real observers", () => {
         el.scrollIntoView({ block: "start", behavior: "instant" })
       )
     const activeStep = page.locator('.demo-step[aria-pressed="true"]')
-    const fill = () =>
-      activeStep.evaluate(
-        (el) => new DOMMatrix(getComputedStyle(el, "::after").transform).a
-      )
+    const fill = () => stepFill(activeStep)
     await expect.poll(fill).toBeGreaterThan(0.05)
     await page.getByRole("button", { name: "Pause chapters" }).click()
     const paused = await fill()
@@ -343,5 +378,64 @@ test.describe("normal motion and real observers", () => {
     await expect(
       page.getByRole("button", { name: "Play chapters" })
     ).toBeVisible()
+  })
+})
+
+test.describe("touch playback", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "no-preference",
+  })
+
+  test("a swipe into the demo lets it play and a tap pauses it", async ({
+    page,
+    browserName,
+  }) => {
+    await page.goto("/")
+    const demo = page.getByRole("figure")
+    // Playwright supports native swipes on desktop Chromium through CDP.
+    if (browserName === "chromium") {
+      await page.evaluate(() =>
+        window.scrollTo({ top: 400, behavior: "instant" })
+      )
+      const start = await page
+        .locator(".chapter-panel:not([hidden]) .chapter-description")
+        .evaluate((el) => el.getBoundingClientRect().top + 10)
+      const session = await page.context().newCDPSession(page)
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: 180, y: start }],
+      })
+      for (let offset = 20; offset <= 340; offset += 20) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: 180, y: start - offset }],
+        })
+      }
+      // End the drag at rest so momentum doesn't carry it into the article.
+      await page.waitForTimeout(200)
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      })
+      await session.detach()
+    } else {
+      await page
+        .locator("#explore")
+        .evaluate((el) => el.scrollIntoView({ behavior: "instant" }))
+    }
+    await expect(demo).toBeInViewport({ ratio: 1 })
+    const progress = () =>
+      stepFill(page.getByRole("button", { name: "01 Add" }))
+    await expect.poll(progress).toBeGreaterThan(0.05)
+    await demo.getByRole("code").tap()
+    await expect(
+      page.getByRole("button", { name: "Play chapters" })
+    ).toBeVisible()
+    const paused = await progress()
+    await page.waitForTimeout(300)
+    expect(await progress()).toBe(paused)
   })
 })

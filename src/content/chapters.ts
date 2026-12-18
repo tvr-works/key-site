@@ -49,6 +49,8 @@ export const chapters = [
 export type Chapter = (typeof chapters)[number]
 
 export const projectUrl = "https://github.com/tvr-works/key"
+export const releaseVersion = "0.5.0"
+export const releaseDocsUrl = `${projectUrl}/blob/v${releaseVersion}`
 export const installCommand =
   "brew tap tvr-works/tap && brew install --cask tvr-works/tap/key"
 

@@ -1,7 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react"
 import { ArrowUpRight, Check, Copy } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { installCommand, projectUrl, setupUrl } from "@/content/chapters"
+import {
+  installCommand,
+  releaseDocsUrl,
+  releaseVersion,
+  setupUrl,
+} from "@/content/chapters"
 
 export function InstallSection() {
   const [feedback, setFeedback] = useState<"idle" | "copied" | "failed">("idle")
@@ -36,9 +41,9 @@ export function InstallSection() {
           </a>
           <a
             className="inline-link"
-            href={`${projectUrl}/blob/v0.5.0/docs/release.md#050`}
+            href={`${releaseDocsUrl}/docs/release.md#${releaseVersion.replaceAll(".", "")}`}
           >
-            What’s new in 0.5.0 <ArrowUpRight aria-hidden="true" />
+            What’s new in {releaseVersion} <ArrowUpRight aria-hidden="true" />
           </a>
         </div>
       </div>

@@ -13,6 +13,12 @@ test(
     for (const id of ["use", "run", "authenticate", "sync", "recover"])
       expect(html).toContain(`id="details-${id}"`)
     await page.goto("/")
+    await expect(
+      page.getByRole("link", { name: "What’s new in 0.5.0" })
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/tvr-works/key/blob/v0.5.0/docs/release.md#050"
+    )
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       "https://key.tvr.works/"
@@ -121,6 +127,12 @@ test.describe("without application JavaScript", () => {
       await expect(
         page.getByRole("link", { name: "support@tvr.works" })
       ).toHaveAttribute("href", "mailto:support@tvr.works")
+      await expect(
+        page.getByRole("link", { name: "Key vault documentation" })
+      ).toHaveAttribute(
+        "href",
+        "https://github.com/tvr-works/key/blob/v0.5.0/README.md#how-key-protects-a-vault"
+      )
       await page.getByRole("link", { name: "Key home" }).click()
       await expect(page).toHaveURL(/\/$/)
     }
