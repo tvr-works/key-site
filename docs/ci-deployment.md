@@ -1,39 +1,29 @@
 # CI and Cloudflare deployment
 
-The intended branch model keeps Cloudflare Pages' native Git integration:
-`main` publishes production and other repository branches publish previews.
-GitHub Actions validates source; Cloudflare rebuilds that validated source.
-The retained CI artifact is evidence, not the bytes uploaded by Cloudflare.
-GitHub needs no Cloudflare API token or deploy-hook secret.
+Cloudflare Pages publishes `main` to `https://key.tvr.works` and creates
+previews for other branches through its Git integration with `tvr-works/key-site`.
+GitHub Actions validates each push and retains a build for inspection. Pages
+builds the same commit independently after CI passes. GitHub needs no
+Cloudflare API token or deploy-hook secret.
 
-## Transition and hosting settings
+## Hosting settings
 
-**The hosting cutover belongs to the coordinator.** Until it is confirmed,
-every migration-branch commit must start with `[CF-Pages-Skip]`. This prevents
-the existing ungated Pages command from publishing migration commits while
-their push CI still runs. Do not merge the migration branch to start a cutover.
-
-The read-only assessment found project `key-site` connected to
-`tvr-works/key-site`, production branch `main`, production deployments enabled,
-all preview branches enabled, and `npm run build` publishing `dist/`.
-Preserve the project, connection, domains, ownership, and branch settings.
-
-After successful push CI and coordinator approval, the required command for
-both production and preview is:
+The `key-site` Pages project runs the following command from the repository
+root for both production and previews.
 
 ```sh
 npm run ci:gate && npm run build
 ```
 
-Use Node `26.13.0` and npm `11.20.0`, matching `.node-version`,
-`packageManager`, and the CI checks. Read back any existing runtime overrides;
-if explicit overrides are needed, set `NODE_VERSION=26.13.0` and
-`NPM_VERSION=11.20.0` in both environments. Keep output `dist/` and root empty.
-Do not add company-site's `VITE_SITE_INDEXING` or change Key's crawler files.
+Leave the root directory field empty and publish `dist/`. Both environments
+set `NODE_VERSION=26.13.0` and `NPM_VERSION=11.20.0`. When changing the
+runtime, keep these settings in sync with [`.node-version`](../.node-version)
+and `packageManager` in [`package.json`](../package.json). Run
+`npm run check:runtime` locally to verify both pins.
 
 ## Validation
 
-`Site checks` labels each run by what it validates.
+The [Site checks workflow](../.github/workflows/ci.yml) labels each run by what it validates.
 
 - **PR merge validation** tests the proposed merge into the target branch.
 - **Pages deployment gate** tests the pushed commit. Cloudflare waits for this
@@ -71,21 +61,6 @@ the privacy notice have a separate 20 KiB raw and 3 KiB gzip budget for Typeset.
 Failed browser checks retain HTML reports, screenshots, and traces for seven
 days. Successful non-PR runs retain the tested `dist/` for seven days.
 
-On 2026-11-09, [push run 42661717895](https://github.com/tvr-works/key-site/actions/runs/42661717895)
-passed on the actual Blacksmith runner for commit
-`714d6c946499e97aeb122910b182904253d6c305`: 70 unit/contract tests, 18 preview
-browser tests, four public-artifact tests, and the high/critical audit threshold.
-The job completed in 1m28s and retained the static artifact. An anonymous local
-gate probe accepted that exact SHA and branch. This establishes CI and public
-API access from the probe environment, not Cloudflare egress availability or
-hosted deployment behavior.
-
-The first run failed when the manifest queried local Git dirty state inside the
-container. Platform identity now avoids Git entirely; four subprocess cases
-exercise Cloudflare/GitHub context and local fallback with Git absent from
-`PATH`. No global ownership exception or persisted checkout credential was
-added.
-
 ## Publication gate
 
 `scripts/wait-for-ci.ts` reads `CF_PAGES_COMMIT_SHA` and `CF_PAGES_BRANCH` and
@@ -98,14 +73,13 @@ reruns, malformed responses, network errors, and deadlines.
 The gate has a 16-minute overall deadline, requests bounded to 15 seconds or
 the remaining time, and polling intervals of 15, 30, then at most 60 seconds.
 Failure, cancellation, skipped CI, unreadable status, rate limits, or timeout
-stop publication. Public API access assumes this repository stays public;
-unauthenticated limits are shared by originating IP. A successful CI rerun does
-not automatically retry a Pages build that already failed: retry it in Pages.
-During this migration the coordinator observed a company-site main build fail
-closed on anonymous GitHub API 403/rate limiting after its preview succeeded.
-The previous production deployment stayed live. Treat this as a real quota
-availability constraint, retain the diagnostic, and retry after the quota
-recovers. Do not add credentials or bypass the gate.
+stop publication. The gate relies on the repository being public. Requests
+from the same IP address share the unauthenticated rate limit.
+
+If Pages reports a GitHub API 403 or 429, save the diagnostic and check
+repository access and rate limits. Once access recovers, confirm that the
+latest push run passed for the same branch and commit, then retry the failed
+build in Pages. Rerunning CI alone does not restart a failed Pages build.
 
 ## Static delivery and indexing
 
@@ -147,21 +121,15 @@ npm run verify:deployment
 Use `DEPLOYMENT_MODE=production` and `EXPECTED_BRANCH=main` for production.
 Verify the immutable deployment first, then run the same command separately
 with `DEPLOYMENT_URL=https://key.tvr.works` and the same expected identity.
-The checker validates edge indexing, canonical/social metadata, all articles,
-security headers, the actual OG image, existing crawler files, and a real 404.
-An immutable hash URL must have edge noindex even for a production build; the
-custom production alias must remain indexable. This hostname distinction does
-not change the public HTML, source identity, robots.txt, or sitemap expectations.
-Three bounded attempts allow brief edge propagation. Missing build identity is
-a failure, so older deployments intentionally do not pass this new checker.
+The checker validates indexing, canonical and social metadata, all five
+articles, the privacy notice, security headers, the social image, crawler
+files, and a real 404 response. Cloudflare must send `X-Robots-Tag: noindex`
+on the immutable deployment URL even for a production build. The public
+domain must remain indexable. The checker makes up to three attempts to
+allow for propagation and fails if it cannot verify the build identity.
 
-After cutover, use a disposable preview branch with an intentionally failing
-test to confirm that CI failure blocks Pages before build/publication. Confirm
-successful preview and main publication with exact identities. These cutover
-tests and hosted behavior remain unverified until the coordinator runs them.
-
-A CI failure leaves the last successful production deployment in place after
-the gate is enabled. Prefer a revert commit through the gate for recovery.
+A CI failure leaves the last successful production deployment in place.
+If a published change needs to be undone, prefer a revert commit through the gate.
 An emergency native Pages rollback must be recorded and reconciled with main.
 Do not weaken the gate or add stored deployment credentials to recover.
 
@@ -211,19 +179,6 @@ for control radii, small text, secondary hover color, tab height, and dialog
 width. The scrolling viewport uses a named transition property. Typed token references
 keep custom font sizes distinct from colors in the runtime merge grammar.
 
-A temporary acceptance probe confirmed that each of the six rules rejects its
-corresponding violation; the probe was removed. Before/after screenshots and
-computed styles cover all four chapters, reading jumps, a command selection,
-the hero, and installation at 320, 390, 768, and 1440 pixels in Chromium and
-WebKit. All 88 captures matched the published-main baseline. Hover and keyboard
-focus were also compared against the immutable published deployment at mobile
-and desktop sizes in both engines. A clean `npm ci`, 70 unit/contract tests,
-18 preview/browser cases, four public-artifact cases, build budgets, and the
-high/critical audit threshold passed locally. The audit still reports the same
-eight low/moderate tooling findings described above. Existing tests
-cover keyboard orientation, heading focus, clipboard behavior, contrast,
-responsive overflow, reduced motion, and real observer-driven playback.
-
 The plugin checks classes and JSX styles. It does not enforce token usage in
 raw CSS declarations; existing CSS and theme colors remain subject to code and
 visual review. Future changes must run `npm run lint` and fix all errors, then
@@ -238,8 +193,33 @@ change.
 - https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
 - https://playwright.dev/docs/docker
 
-## Coordinator cutover record
+## Historical verification
 
-Main integration `1b2f51ab9d466c9b90219f46c78b6fc58689a4ea` passed [push CI](https://github.com/tvr-works/key-site/actions/runs/42662814953) before the existing Pages build command changed to `npm run ci:gate && npm run build`. A fresh API readback preserved project `facf5bd3-0cbf-4aa0-b42f-26ccb4d980c0`, organization source/repository identity, `main` production, enabled production automation, all branch previews, `dist`, root, domains and the existing indexing policy. Both production and preview now explicitly set Node `26.13.0` and npm `11.20.0`.
+On 2026-11-09, [push run 42661717895](https://github.com/tvr-works/key-site/actions/runs/42661717895)
+passed on Blacksmith after the build stopped querying local Git state in CI.
+The [deployment identity checks](#deployment-smoke-check-and-recovery) still
+use Git for local builds.
 
-The negative preview acceptance used commit `0e49ded88d41c803abd6625ff26a0aa619494215` on `codex/ci-publication-verification`. [CI run 42663376751](https://github.com/tvr-works/key-site/actions/runs/42663376751) failed at the intentional probe. Pages deployment `96f6a4a1-1cb4-4aae-8327-f4a206e71ff7` rejected that failed run at the gate before application build/publication; its deploy stage remained idle. Canonical production stayed `fb763869-ac21-4567-bf8d-8b3a07960a6e` at `53ae3de`. The intentional failure never entered main. Positive preview and production checks use their own exact commit identities and mode-aware hosted verification.
+### Coordinator cutover record
+
+The gate went live after `1b2f51ab9d466c9b90219f46c78b6fc58689a4ea`
+passed [push CI](https://github.com/tvr-works/key-site/actions/runs/42662814953).
+The cutover kept the existing Pages project `facf5bd3-0cbf-4aa0-b42f-26ccb4d980c0`,
+repository connection, branch settings, domains, output directory, and indexing policy.
+
+An intentional failure on `codex/ci-publication-verification` at commit
+`0e49ded88d41c803abd6625ff26a0aa619494215` confirmed that the gate worked.
+When [CI run 42663376751](https://github.com/tvr-works/key-site/actions/runs/42663376751)
+failed, Pages stopped deployment `96f6a4a1-1cb4-4aae-8327-f4a206e71ff7`
+before the site build. Production stayed on `53ae3de` at deployment
+`fb763869-ac21-4567-bf8d-8b3a07960a6e`. The failing test never reached `main`.
+
+### Lint and dependency updates
+
+When the six shadcn rules were enabled, a temporary test confirmed that
+each rule rejected its corresponding violation. All 88 Chromium and WebKit
+captures matched the four-chapter site published at the time.
+
+The [dependency refresh](https://github.com/tvr-works/key-site/pull/8)
+cleared the previous tooling findings. Run `npm audit` against the current
+lockfile for an up-to-date result.
