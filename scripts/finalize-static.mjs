@@ -10,7 +10,7 @@ for (const line of headers.split("\n"))
     "A Cloudflare _headers line exceeds 2,000 characters"
   )
 const html = await readFile(new URL("index.html", directory), "utf8")
-for (const id of ["use", "authenticate", "sync", "recover"])
+for (const id of ["use", "run", "authenticate", "sync", "recover"])
   assert.ok(
     html.includes(`id="details-${id}"`),
     `Missing prerendered ${id} article`

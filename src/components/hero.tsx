@@ -20,7 +20,7 @@ export function Hero() {
       />
       <div className="hero-shade absolute inset-0 -z-10" aria-hidden="true" />
       <header className="site-header page-gutter flex items-center justify-between">
-        <a href="#top" className="wordmark" aria-label="key home">
+        <a href="#top" className="wordmark" aria-label="Key home">
           key
         </a>
         <nav
@@ -45,12 +45,12 @@ export function Hero() {
           <span>Your secrets.</span>
         </h1>
         <p className="hero-description">
-          A password and secret vault for your Mac’s terminal. Unlock it with
-          Touch ID, Apple Watch, or your Mac password, and keep your encrypted
-          vault in a folder you choose.
+          A password and secret manager for macOS. Work with secrets directly in
+          your terminal, or pass them to the applications, scripts, and builds
+          you run.
         </p>
         <a className="inline-link hero-install" href="#install">
-          Install key <ArrowDown aria-hidden="true" />
+          Install Key <ArrowDown aria-hidden="true" />
         </a>
       </div>
     </section>

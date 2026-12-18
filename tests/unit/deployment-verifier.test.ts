@@ -16,7 +16,7 @@ const html = `<html><head>
 <meta content="https://key.tvr.works/assets/og-card.jpg" property="og:image">
 <meta name="twitter:image" content="https://key.tvr.works/assets/og-card.jpg">
 <link href="https://key.tvr.works/" rel="canonical"></head><body>
-${["use", "authenticate", "sync", "recover"].map((id) => `<article id="details-${id}">Content</article>`).join("")}<footer><a href="/privacy">Privacy</a></footer></body></html>`
+${["use", "run", "authenticate", "sync", "recover"].map((id) => `<article id="details-${id}">Content</article>`).join("")}<footer><a href="/privacy">Privacy</a></footer></body></html>`
 const privacyHtml = `<html><head><title>Key privacy</title><link href="https://key.tvr.works/privacy" rel="canonical"></head><body><main><h1>Key privacy</h1><a href="mailto:support@tvr.works">support@tvr.works</a></main></body></html>`
 const headers = {
   "content-type": "text/html",

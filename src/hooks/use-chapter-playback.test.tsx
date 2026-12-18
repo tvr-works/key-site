@@ -26,13 +26,8 @@ describe("playback browser lifecycle", () => {
     })
     vi.stubGlobal("cancelAnimationFrame", cancel)
     const browser = installBrowserEnvironment()
-    const stage = document.createElement("div")
-    // Attach the real hook ref before effects, as React does for the chapter rail.
-    const { result, unmount } = renderHook(() => {
-      const playback = useChapterPlayback(4)
-      Object.assign(playback.stageRef, { current: stage })
-      return playback
-    })
+    const { result, unmount } = renderHook(useChapterPlayback)
+    act(() => result.current.demoRef(document.createElement("div")))
     const advance = (ms: number) => {
       for (let elapsed = 0; elapsed < ms; elapsed += 100) {
         clock += 100
@@ -47,13 +42,15 @@ describe("playback browser lifecycle", () => {
     advance(20_000)
     expect(result.current.state.elapsedMs).toBe(4000)
     act(() => browser.visibility(true))
-    advance(4000)
+    advance(6000)
     act(() => browser.intersect(false))
     advance(20_000)
-    expect(result.current.state.elapsedMs).toBe(8000)
+    expect(result.current.state.step).toBe(1)
+    expect(result.current.state.elapsedMs).toBe(0)
     act(() => browser.intersect(true))
-    advance(4000)
+    advance(34_000)
     expect(result.current.state.index).toBe(1)
+    expect(result.current.state.step).toBe(0)
     expect(result.current.state.elapsedMs).toBe(0)
     unmount()
     expect(cancel).toHaveBeenCalled()

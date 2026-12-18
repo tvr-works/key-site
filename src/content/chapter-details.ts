@@ -4,7 +4,6 @@ interface DetailSection {
   heading: string
   paragraphs: string[]
   code?: string
-  label?: string
 }
 
 interface ChapterDetail {
@@ -18,40 +17,113 @@ interface ChapterDetail {
 export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
   use: {
     intro:
-      "Send secrets into Key through standard input, and pass stored values to other tools. An unlocked session can serve a sequence of commands without asking you to approve each one.",
+      "Key accepts standard input, writes to standard output, and keeps prompts and errors separate from the values your scripts consume.",
     sections: [
       {
-        heading: "Save a value without putting it in the command.",
+        heading: "Save secrets from anywhere.",
         paragraphs: [
-          "Key accepts a hidden prompt or standard input. A generator can pass its output directly into the vault, keeping the secret itself out of command arguments and shell history.",
-          "For example, OpenSSL generates a random value and sends it to a named entry:",
+          "Run key add github/token to enter a value at a hidden prompt. If you already have a password generator you like, pipe its output straight into Key. The secret stays out of command arguments and shell history.",
+          "Here, OpenSSL generates a random value and Key saves it as app/secret. Key preserves ordinary UTF-8 input, including any line breaks the generator writes.",
         ],
-        code: "openssl rand -base64 32 | key add services/api",
+        code: "openssl rand -base64 32 | key add app/secret",
       },
       {
-        heading: "Keep the value intact through a pipeline.",
+        heading: "Build your own shortcuts.",
         paragraphs: [
-          "key get sends the value to standard output. For a pipe or file, it adds no presentation newline; prompts and errors use standard error. Ordinary secret entries preserve their UTF-8 input, including line breaks.",
-          "key list returns entry names. With fzf installed, you can select an entry and copy its value in one command:",
+          "In zsh, press Tab to complete a saved entry name. For an interactive picker, key list prints one name per line. With fzf installed, add this function to your zsh configuration and run kc to choose a secret. If you cancel, the clipboard stays untouched.",
         ],
-        code: 'key copy "$(key list | fzf)"',
+        code: `kc() {
+  setopt localoptions pipefail
+  local entry
+  entry=$(key list | fzf) || return
+  [[ -n "$entry" ]] || return
+  key copy -- "$entry"
+}`,
+      },
+      {
+        heading: "Work with one-time codes.",
+        paragraphs: [
+          "Save the Base32 setup secret from your authenticator setup screen. If you have an otpauth URL, use only its secret parameter. For this entry, key get prints the current code and key copy puts it on your clipboard.",
+          "To move an authenticator to another app, key copy --totp-secret github/mfa copies the setup secret itself. Anyone with that secret can generate future codes.",
+        ],
+        code: "key add --totp-secret github/mfa\nkey copy github/mfa",
       },
       {
         heading: "Know where plaintext goes.",
         paragraphs: [
-          "Once you print, copy, or pass a value to another program, that destination has the plaintext. Running key lock ends the local unlocked session; it does not erase terminal output or clipboard contents.",
+          "When you pipe key get into another tool, Key sends the stored value without adding a newline. The receiving tool gets the plaintext. Running key lock ends the local unlocked session, but it can’t erase terminal output, clipboard contents, or copies another program has made.",
+        ],
+      },
+    ],
+    scope:
+      "When an application needs a secret as an environment variable, give it one directly with key run.",
+    references: [
+      { label: "Command reference", href: `${projectUrl}#command-reference` },
+      {
+        label: "Authentication and sessions",
+        href: `${projectUrl}#how-access-works`,
+      },
+    ],
+  },
+  run: {
+    intro:
+      "Many development tools already read environment variables. Key supplies their values when you start a command, using the same vault and Mac authentication you use in your terminal.",
+    sections: [
+      {
+        heading: "Give each command the secrets it needs.",
+        paragraphs: [
+          "Each --env option connects a variable to a saved entry. API_KEY is the name your application expects. app/api is the entry in your vault. In zsh, press Tab after API_KEY= to complete its name.",
+          "Everything after -- belongs to the command. Use an executable name or path. Shell aliases and functions aren’t available.",
+        ],
+        code: "key run --env API_KEY=app/api -- npm run dev",
+      },
+      {
+        heading: "Keep secrets out of project files.",
+        paragraphs: [
+          "Your command inherits your environment. Mapped values override existing variables for that launch. Key leaves your shell unchanged and creates no .env file. Restart the command to pick up a changed secret.",
+        ],
+      },
+      {
+        heading: "Start with a complete set of secrets.",
+        paragraphs: [
+          "Repeat --env for each variable. Key reads all requested entries from one verified vault state. If you cancel authentication or any entry is unavailable, the command won’t start.",
+          "Use regular secrets in a device-enrolled vault. Authenticator entries and --allow-stale are unavailable with key run.",
+        ],
+        code: "key run --env DATABASE_URL=app/test-db --env API_KEY=app/test-api -- npm test",
+      },
+      {
+        heading: "Build and automate on your Mac.",
+        paragraphs: [
+          "Your build keeps its working directory and terminal. Once it starts, its exit status passes through to the calling process, so your script can respond to a failed build.",
+          "A local CI runner can reuse an unlocked session. After 15 minutes without vault-key use, macOS can ask for approval again. Plan for someone to be present when that happens.",
+        ],
+        code: "key run --env GITHUB_TOKEN=github/token -- ./build.sh",
+      },
+      {
+        heading: "Work with coding agents.",
+        paragraphs: [
+          "An agent can work in a project without a plaintext credentials file. Give a trusted test command a test credential when it needs one. Review the scripts and working directory before launching them.",
+          "The mappings choose what Key passes at launch. An agent that can run the authorized Key CLI may also request other secrets while the vault is unlocked.",
+        ],
+        code: "key run --env API_KEY=app/test-api -- npm test",
+      },
+      {
+        heading: "Know what happens after launch.",
+        paragraphs: [
+          "The command and its child processes can read, log, or share the values they receive. Key doesn’t mask their output. Locking Key or changing an entry can’t take those values back.",
         ],
       },
     ],
     references: [
       {
-        label: "Command reference",
-        href: `${projectUrl}#command-reference`,
+        label: "Run a command with secrets",
+        href: `${projectUrl}#run-a-command-with-secrets`,
       },
       {
         label: "Authentication and sessions",
-        href: `${projectUrl}#security-beneath-the-cli`,
+        href: `${projectUrl}#how-access-works`,
       },
+      { label: "Command reference", href: `${projectUrl}#command-reference` },
     ],
   },
   authenticate: {
@@ -84,7 +156,7 @@ export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
         heading: "The unlocked session expires after inactivity.",
         paragraphs: [
           "Key Agent, the signed background service, holds the unwrapped vault key in memory during a session. The raw key is not saved in the synced folder or as a reusable Keychain item. The Secure Enclave protects the device private keys; Key Agent performs vault decryption.",
-          "The session expires after 15 minutes without vault-key use. Using the key extends that window; key lock or an agent restart ends it. Commands reuse the session, so approval is not requested for every read. Other software able to use the authorized CLI can also use that unlocked access.",
+          "The session expires after 15 minutes without vault-key use. Using the key extends that window; key lock or an agent restart ends it. Individual reads, pipelines, and key run share this session, so you don’t need to approve every read. Other software able to use the authorized CLI can also use that unlocked access.",
         ],
       },
     ],
@@ -92,8 +164,8 @@ export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
       "These protections describe device-enrolled vaults. Existing Keychain-backed vaults require an explicit migration.",
     references: [
       {
-        label: "Access and migration guidance",
-        href: `${projectUrl}#security-beneath-the-cli`,
+        label: "Migration guidance",
+        href: `${projectUrl}#moving-to-a-device-enrolled-vault`,
       },
       {
         label: "Apple’s authentication policy",
@@ -137,7 +209,7 @@ export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
         heading: "Verification is independent of the provider.",
         paragraphs: [
           "Encryption, history checks, and device authorization happen in Key. Local APFS and iCloud Drive have been directly qualified; other folder-based providers still need compatible filesystem behavior and testing.",
-          "Verification cannot make a provider deliver missing files or replace a backup. Secret values are encrypted; entry names and structural metadata remain visible in storage.",
+          "Your scripts can use the same entry names across enrolled Macs. Verification cannot make a provider deliver missing files or replace a backup. Secret values are encrypted; entry names and structural metadata remain visible in storage.",
         ],
       },
     ],
@@ -157,7 +229,7 @@ export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
         heading: "Keep access on more than one Mac.",
         paragraphs: [
           "An enrolled Mac is one you have approved to open the vault. After authentication and review, any active Mac can approve a replacement or revoke a lost device without exporting its own private keys.",
-          "Keep at least two Macs enrolled and back up the vault files. Another enrolled Mac preserves access; a backup preserves the data. Recovery needs both.",
+          "Keep at least two Macs enrolled and back up the vault files. Another enrolled Mac can authorize a replacement. The backup preserves the data.",
         ],
         code: "key share devices",
       },
@@ -178,26 +250,21 @@ export const chapterDetails: Record<Chapter["id"], ChapterDetail> = {
       {
         heading: "Physical keys for recovery after every Mac is lost.",
         paragraphs: [
-          "Planned PIV hardware recovery would let a registered physical key authorize recovery alongside the encrypted vault files. The proposed design uses independent primary and backup tokens, kept separately; either would hold its own non-exportable recovery key.",
-          "Compatible YubiKeys are candidates for this path. Hardware support and PIN and touch behavior still require validation; physical-key recovery is not available in the current release.",
+          "Register a compatible PIV hardware key while you still have access. If every enrolled Mac is lost, you can use the registered key and the complete encrypted vault files to recover. You’ll need the key’s PIV PIN and a physical touch to approve its use.",
+          "A hardware key holds no copy of your vault. Back up the complete folder separately. Register and check a second key, then store it apart from the first. Either registered key can recover the vault independently.",
         ],
-        label: "Planned",
       },
     ],
     scope:
-      "Recovery today requires a surviving enrolled Mac. If every enrolled Mac and its access keys are lost, a vault-folder backup, your Mac password, or your cloud account cannot restore access.",
+      "Without a surviving enrolled Mac or a previously registered recovery key, your vault files alone can’t restore access. Your Mac password and cloud account can’t restore it either.",
     references: [
       {
         label: "Enrollment and device continuity",
         href: `${projectUrl}#enrolling-another-mac`,
       },
       {
-        label: "Current recovery limits",
-        href: `${projectUrl}#install-and-choose-a-release-channel`,
-      },
-      {
-        label: "Hardware recovery design",
-        href: `${projectUrl}/blob/main/docs/offline-recovery-models.md`,
+        label: "Hardware recovery guide",
+        href: `${projectUrl}/blob/main/docs/recovery-user-guide.md`,
       },
     ],
   },

@@ -1,22 +1,19 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react"
+import { useCallback, useEffect, useReducer, useState } from "react"
 import {
   advancePlayback,
   initialPlayback,
-  CHAPTER_DURATION_MS,
+  chapterProgress,
 } from "@/lib/playback"
-import type { PlaybackEvent, PlaybackState } from "@/lib/playback"
 import { useMediaQuery } from "@/hooks/use-media-query"
 
-export function useChapterPlayback(count: number) {
-  const stageRef = useRef<HTMLDivElement>(null)
+const visibleFraction = 0.5
+
+export function useChapterPlayback() {
+  const [demo, setDemo] = useState<HTMLDivElement | null>(null)
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   const [inView, setInView] = useState(false)
   const [documentVisible, setDocumentVisible] = useState(false)
-  const [state, dispatch] = useReducer(
-    (current: PlaybackState, event: PlaybackEvent) =>
-      advancePlayback(current, event, count),
-    initialPlayback
-  )
+  const [state, dispatch] = useReducer(advancePlayback, initialPlayback)
   const pause = useCallback(() => dispatch({ type: "pause" }), [])
   const running = !state.paused && inView && documentVisible
 
@@ -33,17 +30,21 @@ export function useChapterPlayback(count: number) {
   }, [])
 
   useEffect(() => {
-    const stage = stageRef.current
-    if (!stage) return
+    if (!demo) return
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.25)
+        setInView(
+          entry.isIntersecting && entry.intersectionRatio >= visibleFraction
+        )
       },
-      { threshold: [0, 0.25] }
+      { threshold: visibleFraction }
     )
-    observer.observe(stage)
-    return () => observer.disconnect()
-  }, [])
+    observer.observe(demo)
+    return () => {
+      observer.disconnect()
+      setInView(false)
+    }
+  }, [demo])
 
   useEffect(() => {
     if (!running) return
@@ -63,12 +64,13 @@ export function useChapterPlayback(count: number) {
   }, [running])
 
   return {
-    stageRef,
+    demoRef: setDemo,
     state,
     running,
     pause,
     play: () => dispatch({ type: "play" }),
     select: (index: number) => dispatch({ type: "select", index }),
-    progress: state.elapsedMs / CHAPTER_DURATION_MS,
+    selectStep: (step: number) => dispatch({ type: "selectStep", step }),
+    progress: chapterProgress(state),
   }
 }

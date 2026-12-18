@@ -1,25 +1,34 @@
-import { useEffect, useRef } from "react"
-import { ArrowDown, ArrowUp } from "lucide-react"
+import { useEffect, useRef, type Ref } from "react"
+import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { FeatureDetails } from "@/components/feature-details"
 import { AuthenticateDemo } from "@/components/authenticate-demo"
 import { SyncDemo } from "@/components/sync-demo"
-import { UseDemo } from "@/components/use-demo"
+import { CommandDemo } from "@/components/command-demo"
 import { RecoverDemo } from "@/components/recover-demo"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { stepProgress, type PlaybackState } from "@/lib/playback"
 import type { Chapter } from "@/content/chapters"
 
 export function ChapterReader({
   chapter,
   active,
   compact,
+  demoRef,
+  playback,
+  onSelectStep,
   onRead,
+  onExploreRun,
 }: {
   chapter: Chapter
   active: boolean
   compact: boolean
+  demoRef: Ref<HTMLDivElement>
+  playback: PlaybackState
+  onSelectStep: (step: number) => void
   onRead: () => void
+  onExploreRun?: () => void
 }) {
   const viewport = useRef<HTMLDivElement>(null)
   const overview = useRef<HTMLDivElement>(null)
@@ -73,7 +82,7 @@ export function ChapterReader({
 
   const content = (
     <>
-      <div className="chapter-overview" ref={overview}>
+      <div className="chapter-overview" ref={overview} onPointerDown={onRead}>
         <div className="chapter-heading">
           <p className="eyebrow text-muted-foreground">
             {chapter.number} / {chapter.label}
@@ -85,16 +94,25 @@ export function ChapterReader({
             {chapter.description}
           </p>
         </div>
-        {active &&
-          (chapter.id === "use" ? (
-            <UseDemo onInteract={onRead} />
-          ) : chapter.id === "authenticate" ? (
-            <AuthenticateDemo />
-          ) : chapter.id === "sync" ? (
-            <SyncDemo />
-          ) : (
-            <RecoverDemo />
-          ))}
+        {active && (
+          <div ref={demoRef}>
+            {chapter.id === "use" || chapter.id === "run" ? (
+              <CommandDemo
+                mode={chapter.id}
+                index={playback.step}
+                progress={stepProgress(playback)}
+                onSelect={onSelectStep}
+                paused={playback.paused}
+              />
+            ) : chapter.id === "authenticate" ? (
+              <AuthenticateDemo />
+            ) : chapter.id === "sync" ? (
+              <SyncDemo />
+            ) : (
+              <RecoverDemo />
+            )}
+          </div>
+        )}
         <div className="chapter-footer">
           <Button
             variant="detail"
@@ -131,6 +149,13 @@ export function ChapterReader({
             {chapter.detail}
           </h3>
           <FeatureDetails chapter={chapter} />
+          {onExploreRun && (
+            <Button variant="detail" onClick={onExploreRun} className="mt-6">
+              <span className="inline-link">
+                Explore Run <ArrowRight aria-hidden="true" />
+              </span>
+            </Button>
+          )}
         </div>
       </article>
     </>

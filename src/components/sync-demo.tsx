@@ -71,18 +71,14 @@ export function SyncDemo() {
           </div>
         </div>
         <figcaption className="sync-summary">
-          <p className="sync-summary-title">
-            Every Mac verifies before accepting.
-          </p>
+          <p className="sync-summary-title">Each Mac verifies updates.</p>
           <p>
-            Each update records SHA-256 hashes of its predecessor and exact
-            encrypted entries. Every receiving Mac authenticates that record and
-            verifies its files and history before advancing its own local
-            checkpoint.
+            Key checks the encrypted files and their history before updating
+            this Mac’s checkpoint.
           </p>
           <p className="sync-boundary">
-            A missing file delays acceptance. An altered entry or competing
-            history stops advancement.
+            Missing files pause sync. Altered files or competing histories block
+            the update.
           </p>
         </figcaption>
       </figure>

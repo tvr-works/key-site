@@ -1,12 +1,14 @@
 # Go deeper content
 
-The four inline articles explain the CLI workflow, device-enrolled authentication, verified folder synchronization, and device continuity. The writing names mechanisms, explains their consequences, and states the limits that matter to the reader. Use provides a command walkthrough; Authenticate, Sync, and Recover use explanatory illustrations.
+The five inline articles explain shell workflows, running commands with secrets, device-enrolled authentication, verified folder synchronization, and device continuity. The writing names mechanisms, explains their consequences, and states the limits that matter to the reader. Use and Run share a command walkthrough. Authenticate, Sync, and Recover use explanatory illustrations.
 
 Copy lives in `src/content/chapter-details.ts`. `src/components/feature-details.tsx` renders the shared article content; `src/components/chapter-reader.tsx` owns the overview, reading layout, focus, and scroll navigation. Desktop uses shadcn Scroll Area, while mobile uses document scrolling. The article stays available below the overview, with a sticky Back to overview control. Go deeper moves focus to the article heading and scrolls its start into view. Both controls respect reduced motion. Reading pauses automatic playback, and changing chapters mounts a fresh overview.
 
 ## Evidence reviewed
 
 Source repository: `/Users/tim.vanreenen/Code/key`, clean checkout at `2adba7de353acce68f5a3a0303259cba25d851f5`, inspected September 6, 2026. These are source and documentation observations, not a new execution or security audit of Key. The marketing site's build, accessibility checks, and browser checks are separate.
+
+The December 17, 2026 refresh checks the shell examples, process behavior, session limits, and hardware recovery against [Key v0.5.0](https://github.com/tvr-works/key/tree/v0.5.0) (`6b3decf`). Earlier Sync implementation notes below retain their original scope.
 
 ### Use
 
@@ -16,6 +18,14 @@ Source repository: `/Users/tim.vanreenen/Code/key`, clean checkout at `2adba7de3
 - `README.md`, Quick start: supported command examples, external generator composition, optional fzf, Base32 seeds, and the absence of full otpauth URL support.
 
 The examples do not put a secret literal in command arguments. This does not promise that piping a value removes it from the memory or output of receiving programs. Locking does not erase previously revealed values.
+
+### Run
+
+- `README.md` and `docs/release.md` describe the environment mappings, zsh completion, device enrollment requirement, and the switch to `--totp-secret` for Add and Edit.
+- `Sources/KeyCore/KeyCLIApplication.swift` resolves the executable, requests all entries together, and checks the complete response before launching. `RunExecutable.swift` overlays the mappings on the inherited environment and calls `execve`.
+- `V3DeviceWrappedReadOnlyVaultRuntime.readForRun` reads under one verified session and rechecks authority. `V3RecoveryVaultRuntimeTests` covers cancellation, incomplete reads, authenticator rejection and a real command with encrypted fixtures. `docs/roadmap.md` records the signed Preview exercise and its limits.
+
+Show trusted commands on an enrolled Mac. Session reuse can still require interactive approval. The command and descendants can log or retain secrets. Mappings describe launch inputs and do not restrict other access through the unlocked CLI. Avoid claims about agent isolation, output masking or unattended CI. The sample projects and scripts illustrate applications that already consume the named variables.
 
 ### Authenticate
 
@@ -50,63 +60,35 @@ The site therefore describes detection, branch preservation, pausing, and explic
 
 - `Sources/KeyCore/V3DeviceWrappedEnrollmentTransition.swift`, `V3DeviceWrappedEnrollmentTransitionValidation.swift`, and `V3DeviceWrappedEnrollmentTransitionPublisher.swift`: approved enrollment, fresh vault key, complete current-snapshot re-encryption, per-device wrappers, and publication.
 - `Sources/KeyCore/V3DeviceWrappedRevocationWorkflow.swift`: device revocation and a new key for remaining active devices.
-- `docs/v3-device-wrapped-key-architecture.md` and `docs/security-continuity-recovery.md`: equal authority across active devices, comparison ceremony, key rotation, surviving-device continuity, and permanent loss after every identity is lost.
-- `docs/offline-recovery-models.md`: PIV primary/backup hardware is a later design candidate requiring physical qualification, not an implemented recovery capability.
-
-PIV is visibly labeled Planned. Either independently provisioned token is the leading design direction, not a two-token threshold requirement. Compatible YubiKeys are a candidate, not a qualified-hardware guarantee. PIN and touch policy, replacement, and provisioning remain subject to qualification. Do not present an existing cloud, password, support, or hardware recovery path after the last enrolled Mac is lost.
+- [Hardware recovery guide](https://github.com/tvr-works/key/blob/v0.5.0/docs/recovery-user-guide.md) and `docs/piv-recovery-contract.md` describe hardware recovery in Stable since 0.3.0. It requires a previously registered PIV key, its PIN and touch, and complete encrypted vault files. Two independently registered keys provide redundancy. Either can recover the vault.
 
 ## Release scope
 
-Authentication, synchronization, and continuity copy describes device-enrolled vaults. Stable 0.2.0 also supports the older Keychain-backed model, and migration is explicit. The copy does not imply that installing the current Stable release silently converts existing vaults. The development-only `key init` path is not used in the marketing examples.
+Authentication, running commands with secrets, verified history and continuity describe device-enrolled vaults. Existing Keychain-backed vaults require explicit migration. Migrating does not register a hardware recovery key.
 
-## Site verification
+## Use and Run walkthroughs
 
-- Production build, TypeScript, Oxlint, formatting, and all 15 Vitest tests pass.
-- The existing accessibility test now checks the page and all four inline articles with axe. Geometry and color contrast are excluded from that jsdom check.
-- The production preview was inspected at desktop, 390px, and 320px widths. The articles fit without horizontal overflow, code wraps on narrow screens, and the return control stays visible while reading.
-- Keyboard scrolling reaches the end of the articles; jump and return focus, direct-scroll pausing, chapter reset, and reduced-motion navigation are covered by interaction tests.
+`src/content/command-walkthrough.ts` pairs each example with its explanation.
+`src/components/command-demo.tsx` renders the same terminal for
+both chapters. Use shows Add, Copy, Codes, Pipe, Pick and Get. Run shows Build,
+Develop, Test and Automate. Get prints `github/token` and Build supplies the same entry as `GITHUB_TOKEN`. Run derives the
+command and table from the same vault entry and variable pairs.
 
-These checks do not constitute a screen-reader certification or execution of the product's cryptographic and recovery tests. No deployment was performed.
+The full loop runs for 2 minutes and 20 seconds. Use gives Add 10 seconds,
+Copy 6, Codes and Pipe 8 each, and Pick and Get 6 each. Run gives Build and
+Test 12 seconds each and Develop and Automate 8 each. Authenticate, Sync and
+Recover get 12, 20 and 24 seconds respectively.
+The rail tracks elapsed time across the chapter. The selected example’s underline tracks its
+own interval and stays solid with reduced motion.
+Pressing the terminal or focusing a control pauses playback. Play resumes the
+remaining time. Selecting an example pauses at the start of that example.
+Returning to a chapter restores its first example. Explore Run moves focus from the Use article to the Run tab and
+brings the overview into view. Reduced motion suppresses the transitions.
+Examples never run commands, access a vault or write to the clipboard.
 
-## Use command walkthrough
-
-`src/content/command-walkthrough.ts` contains command references and short
-explanations in lifecycle order: Add, List, Get, Copy, Edit, Delete. Add includes regular and TOTP entries.
-`src/components/use-demo.tsx` supplies the shared reading surface. There is no
-simulated output, prompt, cursor, or terminal chrome. The examples do not execute
-commands or access the clipboard.
-
-The walkthrough is reader-controlled, independent of chapter progress. Choosing
-a command pauses the chapter, and the selection stays put until another command
-is selected or the chapter is changed. Reduced motion suppresses the brief
-transition between commands. Command text remains selectable.
-
-Commands were checked against the Key README and `KeyCLIApplication`: add/edit
-use secure input; get prints the value; copy writes it to the clipboard; list
-returns names; remove asks for confirmation. TOTP uses a Base32 setup secret and
-retrieves the current code with get. Delete is the reader-facing label; its
-actual command is `key remove`, without the force flag.
-
-All 16 tests pass, including automated accessibility checks for all six
-references and their articles, manual selection, the two Add variants, and
-the removal explanation. Build, TypeScript, and lint also pass.
-
-## Editorial refinement
-
-The hero identifies Key as a password and secret vault before describing Mac
-authentication and folder storage. Overview copy now names the action or access
-benefit directly; the authentication headline remains “Your presence opens it.”
-The site footer was removed, and installation links now lead to the README’s
-installation and vault setup guidance. Metadata follows the same vault framing.
-
-The Use article focuses on composition instead of repeating the walkthrough.
-Authentication defines enrollment and user presence before describing the keys.
-Sync opens with an out-of-order delivery example, and recovery explains access
-continuity before enrollment mechanics. The evidence and release boundaries
-above remain applicable; PIV hardware recovery still requires qualification and
-is visibly planned. No new recovery or automatic conflict resolution capability
-is claimed. The desktop reading pane allows room for the revised headings while
-keeping Play and Go deeper aligned.
+The browser suite checks the five prerendered articles, keyboard navigation,
+example selection, responsive layouts and automated accessibility rules.
+It does not certify screen readers or exercise the Key binary.
 
 ## Authentication overview
 
@@ -135,8 +117,8 @@ Mac has its own local checkpoint; the diagram does not imply a central server
 or a distinguished primary device. It depicts one publication, and any active
 enrolled Mac can publish changes.
 
-The summary names SHA-256 references, authenticated records, exact entry
-verification, and local checkpoint advancement. A missing file delays acceptance;
+The summary covers file and history checks before advancing a local checkpoint.
+The article explains SHA-256 references and authenticated records. A missing file delays acceptance;
 altered entries and competing histories stop advancement. This remains scoped to
 the device-enrolled implementation and does not promise automatic conflict merging.
 Source tracing confirmed these mechanisms at product commit
@@ -163,22 +145,11 @@ figure and the unchanged technical article.
 ## Recover overview
 
 `RecoverDemo` depicts an enrolled Mac plus usable encrypted vault files enabling
-a replacement Mac. The summary explains that the replacement has its own Secure
-Enclave keys and that adding or revoking a device rotates the vault key and
+a replacement Mac. The summary explains that adding or revoking a device rotates the vault key and
 re-encrypts the current snapshot. The evidence and limits in the Recover section
 above still apply. The overview does not imply automatic replacement enrollment
 or that revocation erases previously accessible data.
 
-A separate Physical-key recovery section is explicitly labeled Planned and uses
-conditional wording. The primary and backup PIV recipients would be independent,
-not a two-token requirement; the encrypted vault files would still be necessary.
-The two token drawings are generic illustrations, not a claim of qualified
-hardware support.
-
-Sync and Recover share `MacIllustration` to preserve their device artwork.
-Recover replaces the final placeholder; the unused placeholder component and
-its styles were removed. The overview remains static and accessible through
-its caption, with no extra controls or timers. Desktop and narrow mobile
-layouts were inspected; the Go deeper and Play controls share a bottom inset.
-The existing automated accessibility check covers both current and planned
-recovery content.
+The physical-key section shows two generic tokens to illustrate an optional
+independent backup. One registered token and the complete encrypted vault
+files are sufficient. Sync and Recover share `MacIllustration`.

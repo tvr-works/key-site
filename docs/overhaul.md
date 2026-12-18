@@ -31,7 +31,7 @@ interactive chapters, keyboard navigation, and future content changes.
 ## Interaction contract
 
 - The hero does not change with chapter selection.
-- Automatic playback starts only when the chapter rail is visible.
+- Automatic playback requires at least half of the active demo to be visible.
 - Tab selection, keyboard focus, and scrolling into an article pause playback.
 - Explicit Play resumes playback; returning to the overview never resumes it.
 - An offscreen stage or hidden document suspends the clock without catch-up.

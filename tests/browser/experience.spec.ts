@@ -1,7 +1,11 @@
 import { AxeBuilder } from "@axe-core/playwright"
 import { test, expect } from "./fixtures"
 import { chapters, installCommand } from "../../src/content/chapters"
-import { commandWalkthrough } from "../../src/content/command-walkthrough"
+import {
+  useExamples,
+  runExamples,
+  runCommand,
+} from "../../src/content/command-walkthrough"
 
 test("hydrates all articles and keeps chapter navigation and reading positions usable", async ({
   page,
@@ -10,7 +14,9 @@ test("hydrates all articles and keeps chapter navigation and reading positions u
   const html = await response!.text()
   for (const chapter of chapters)
     expect(html).toContain(`id="details-${chapter.id}"`)
-  await expect(page).toHaveTitle("key — macOS CLI password vault with Touch ID")
+  await expect(page).toHaveTitle(
+    "Key — CLI password and secret manager for macOS"
+  )
   await expect(
     page.getByRole("button", { name: "Play chapters" })
   ).toBeVisible()
@@ -22,12 +28,12 @@ test("hydrates all articles and keeps chapter navigation and reading positions u
       })
       .click()
     await expect(page.locator(".chapter-panel:not([hidden])")).toHaveCount(1)
-    await expect(page.locator("article")).toHaveCount(4)
+    await expect(page.locator("article")).toHaveCount(chapters.length)
     await expect(
       page.getByRole("article", { name: chapter.detail, exact: true })
     ).toBeVisible()
     await expect(
-      page.locator(".use-demo, .auth-demo, .sync-demo, .recover-demo")
+      page.locator(".command-demo, .auth-demo, .sync-demo, .recover-demo")
     ).toHaveCount(1)
     await page.getByRole("button", { name: "Go deeper" }).click()
     const article = page.getByRole("heading", {
@@ -45,18 +51,41 @@ test("hydrates all articles and keeps chapter navigation and reading positions u
     await expect(overview).toBeInViewport()
   }
   await page.getByRole("tab", { name: /01\s*Use/ }).click()
-  for (const [index, command] of commandWalkthrough.entries()) {
+  for (const [index, command] of useExamples.entries()) {
     const button = page.getByRole("button", {
       name: `0${index + 1} ${command.label}`,
       exact: true,
     })
     await button.click()
     await expect(button).toHaveAttribute("aria-pressed", "true")
+    await expect(page.locator(".demo-command code")).toHaveText(command.command)
+  }
+  await page.getByRole("button", { name: "Go deeper" }).click()
+  await page.getByRole("button", { name: "Explore Run" }).click()
+  await expect(page.getByRole("tab", { name: /02\s*Run/ })).toBeFocused()
+  await expect(
+    page.getByRole("heading", { name: chapters[1].title, exact: true })
+  ).toBeInViewport()
+  for (const [index, example] of runExamples.entries()) {
+    const button = page.getByRole("button", {
+      name: `0${index + 1} ${example.label}`,
+      exact: true,
+    })
+    await button.click()
+    await expect(button).toHaveAttribute("aria-pressed", "true")
     await expect(page.locator(".demo-command code")).toHaveText(
-      command.commands.join("\n")
+      runCommand(example)
+    )
+    await expect(page.getByRole("cell")).toHaveCount(
+      example.mappings.length * 2
     )
   }
-  await page.getByRole("tab", { name: /02\s*Authenticate/ }).click()
+  await page.getByRole("tab", { name: /03\s*Authenticate/ }).click()
+  await page.getByRole("tab", { name: /02\s*Run/ }).click()
+  await expect(page.getByRole("button", { name: "01 Build" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  )
   await page.getByRole("tab", { name: /01\s*Use/ }).click()
   await expect(
     page.getByRole("button", { name: "01 Add", exact: true })
@@ -76,7 +105,7 @@ test("keyboard orientation follows the actual viewport and reduced motion starts
   const use = page.getByRole("tab", { name: /01\s*Use/ })
   await use.focus()
   await page.keyboard.press(compact ? "ArrowRight" : "ArrowDown")
-  const next = page.getByRole("tab", { name: /02\s*Authenticate/ })
+  const next = page.getByRole("tab", { name: /02\s*Run/ })
   await expect(next).toBeFocused()
   await expect(next).toHaveAttribute("aria-selected", "true")
   await expect(
@@ -128,13 +157,31 @@ test("chapters reflow across the mobile boundary without horizontal overflow", a
   for (const width of [320, 390, 767, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)
-    for (const chapter of [chapters[2], chapters[3]]) {
+    for (const chapter of chapters) {
       await page
         .getByRole("tab", {
           name: new RegExp(`${chapter.number}\\s*${chapter.label}`),
         })
         .click()
       await expect(page.locator(".chapter-panel:not([hidden])")).toHaveCount(1)
+      await expect(page.getByRole("tab", { selected: true })).toBeInViewport({
+        ratio: 0.98,
+      })
+      if (chapter.id === "run") {
+        await page.getByRole("button", { name: "03 Test" }).click()
+        await expect(
+          page.getByRole("cell", { name: "DATABASE_URL" })
+        ).toBeVisible()
+        expect(
+          await page
+            .locator(".demo-terminal")
+            .evaluate(
+              (el) =>
+                el.scrollWidth <= el.clientWidth &&
+                el.scrollHeight <= el.clientHeight
+            )
+        ).toBe(true)
+      }
       await expect(
         page.getByRole("button", { name: "Go deeper" })
       ).toBeVisible()
@@ -144,6 +191,27 @@ test("chapters reflow across the mobile boundary without horizontal overflow", a
         ),
         `${width}px ${chapter.label}`
       ).toBe(true)
+    }
+  }
+})
+
+test("phone layouts keep both example rows and the sync explanation in view", async ({
+  page,
+}) => {
+  await page.goto("/#explore")
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [320, 740],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page
+      .locator("#explore")
+      .evaluate((el) => el.scrollIntoView({ block: "start" }))
+    for (const name of [/01\s*Use/, /02\s*Run/, /04\s*Sync/]) {
+      await page.getByRole("tab", { name }).click()
+      await expect(page.locator(".chapter-panel:not([hidden])")).toHaveCount(1)
+      await expect(page.getByRole("figure")).toBeInViewport({ ratio: 1 })
     }
   }
 })
@@ -168,33 +236,103 @@ test("rendered chapters and their articles pass accessibility rules including co
 
 test.describe("normal motion and real observers", () => {
   test.use({ reducedMotion: "no-preference" })
-  test("plays only with the rail in view and brings a smooth-scrolled article onscreen", async ({
+  test("on phones Add waits for the demo and keeps playing past the chapter tabs", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto("/")
+    const rail = page.locator(".chapter-rail")
+    const demo = page.getByRole("figure")
+    const add = page.getByRole("button", { name: "01 Add" })
+    const fill = () =>
+      add.evaluate(
+        (el) => new DOMMatrix(getComputedStyle(el, "::after").transform).a
+      )
+    await expect(rail).toBeInViewport({ ratio: 0.25 })
+    await expect(demo).not.toBeInViewport()
+    // Give the real observer and animation clock time to run on the hero.
+    await page.waitForTimeout(400)
+    expect(await fill()).toBe(0)
+    await rail.evaluate((el) =>
+      window.scrollBy({
+        top: el.getBoundingClientRect().bottom + 1,
+        behavior: "instant",
+      })
+    )
+    await expect(rail).not.toBeInViewport()
+    await expect(demo).toBeInViewport({ ratio: 1 })
+    await expect.poll(fill).toBeGreaterThan(0.05)
+    await expect(add).toHaveAttribute("aria-pressed", "true")
+  })
+
+  test("plays only with the demo in view and brings a smooth-scrolled article onscreen", async ({
     page,
   }) => {
     await page.goto("/")
     const use = page.getByRole("tab", { name: /01\s*Use/ })
-    const rail = page.locator(".chapter-rail")
+    const demo = page.getByRole("figure")
     await expect(use).toHaveAttribute("aria-selected", "true")
-    await rail.scrollIntoViewIfNeeded()
+    await page
+      .locator("#explore")
+      .evaluate((el) =>
+        el.scrollIntoView({ block: "start", behavior: "instant" })
+      )
+    const activeStep = page.locator('.demo-step[aria-pressed="true"]')
+    const fill = () =>
+      activeStep.evaluate(
+        (el) => new DOMMatrix(getComputedStyle(el, "::after").transform).a
+      )
+    await expect.poll(fill).toBeGreaterThan(0.05)
+    await page.getByRole("button", { name: "Pause chapters" }).click()
+    const paused = await fill()
+    expect(paused).toBeLessThan(1)
+    await page.waitForTimeout(300)
+    expect(await fill()).toBe(paused)
+    await page.getByRole("button", { name: "Play chapters" }).click()
+    await expect(page.getByRole("button", { name: "02 Copy" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 14_000 }
+    )
+    await expect(use).toHaveAttribute("aria-selected", "true")
+    await page.getByRole("button", { name: "06 Get" }).click()
+    await expect(page.getByRole("button", { name: "06 Get" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    await expect(page.locator(".demo-command code")).toHaveText(
+      "key get github/token"
+    )
+    expect(await fill()).toBe(0)
+    await page.getByRole("button", { name: "Play chapters" }).click()
+    await expect(page.getByRole("tab", { name: /02\s*Run/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+      { timeout: 18_000 }
+    )
     await expect(
-      page.getByRole("tab", { name: /02\s*Authenticate/ })
-    ).toHaveAttribute("aria-selected", "true", { timeout: 18_000 })
+      page.getByRole("button", { name: "01 Build" })
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(page.locator(".demo-command code")).toHaveText(
+      "key run --env GITHUB_TOKEN=github/token -- ./build.sh"
+    )
+    await expect.poll(fill).toBeGreaterThan(0)
     if ((page.viewportSize()?.width || 0) < 768)
       await page.locator("#install").scrollIntoViewIfNeeded()
     else
       await page.evaluate(() =>
         window.scrollTo({ top: 0, behavior: "instant" })
       )
-    await expect(rail).not.toBeInViewport({ ratio: 0.25 })
-    // Allow the real IntersectionObserver to report that the rail left the viewport.
+    await expect(demo).not.toBeInViewport()
+    // Allow the real IntersectionObserver to report that the demo left the viewport.
     await page.waitForTimeout(300)
-    const authProgress = page
-      .getByRole("tab", { name: /02\s*Authenticate/ })
+    const runProgress = page
+      .getByRole("tab", { name: /02\s*Run/ })
       .locator(".chapter-progress span")
-    const stopped = await authProgress.getAttribute("style")
+    const stopped = await runProgress.getAttribute("style")
     await page.waitForTimeout(400)
-    expect(await authProgress.getAttribute("style")).toBe(stopped)
-    await rail.scrollIntoViewIfNeeded()
+    expect(await runProgress.getAttribute("style")).toBe(stopped)
+    await demo.scrollIntoViewIfNeeded()
     await page.getByRole("button", { name: "Go deeper" }).click()
     await expect(
       page.getByRole("heading", { name: chapters[1].detail, exact: true })

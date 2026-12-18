@@ -13,7 +13,7 @@ import { renderToString } from "react-dom/server"
 import App from "@/App"
 import { ChapterExplorer } from "./chapter-explorer"
 import { InstallSection } from "./install-section"
-import { commandWalkthrough } from "@/content/command-walkthrough"
+import { useExamples, runExamples } from "@/content/command-walkthrough"
 import { chapters, installCommand } from "@/content/chapters"
 import { chapterDetails } from "@/content/chapter-details"
 import { installBrowserEnvironment } from "@/test/browser-environment"
@@ -36,7 +36,9 @@ describe("chapter interactions", () => {
       expect(article?.textContent).toContain(chapterDetails[chapter.id].intro)
       expect(page.body.textContent).toContain(chapter.description)
     }
-    expect(page.querySelectorAll('[role="tabpanel"]')).toHaveLength(4)
+    expect(page.querySelectorAll('[role="tabpanel"]')).toHaveLength(
+      chapters.length
+    )
     expect(
       page.querySelectorAll('[role="tabpanel"]:not([hidden])')
     ).toHaveLength(1)
@@ -52,7 +54,9 @@ describe("chapter interactions", () => {
           name: new RegExp(`${chapter.number}\\s*${chapter.label}`),
         })
       )
-      expect(screen.getAllByRole("article", { hidden: true })).toHaveLength(4)
+      expect(screen.getAllByRole("article", { hidden: true })).toHaveLength(
+        chapters.length
+      )
       await waitFor(() =>
         expect(screen.getAllByRole("article")).toHaveLength(1)
       )
@@ -77,13 +81,13 @@ describe("chapter interactions", () => {
       await user.keyboard(key)
       expect(
         screen
-          .getByRole("tab", { name: /02\s*Authenticate/ })
+          .getByRole("tab", { name: /02\s*Run/ })
           .getAttribute("aria-selected")
       ).toBe("true")
       await waitFor(() =>
         expect(
           screen.getByRole("tabpanel").getAttribute("aria-labelledby")
-        ).toBe(screen.getByRole("tab", { name: /02\s*Authenticate/ }).id)
+        ).toBe(screen.getByRole("tab", { name: /02\s*Run/ }).id)
       )
       expect(screen.getByRole("button", { name: "Play chapters" })).toBeTruthy()
     }
@@ -100,13 +104,13 @@ describe("chapter interactions", () => {
       render(<ChapterExplorer />)
       expect(
         screen.getByRole("article", {
-          name: "Use Key in pipes and scripts",
+          name: "Make Key part of your shell.",
         })
       ).toBeTruthy()
       await user.click(screen.getByRole("button", { name: /Go deeper/ }))
       expect(document.activeElement).toBe(
         screen.getByRole("heading", {
-          name: "Use Key in pipes and scripts",
+          name: "Make Key part of your shell.",
         })
       )
       expect(scrollTo).toHaveBeenLastCalledWith(
@@ -132,10 +136,10 @@ describe("chapter interactions", () => {
     })
     fireEvent.scroll(viewport, { target: { scrollTop: 240 } })
     expect(screen.getByRole("button", { name: "Play chapters" })).toBeTruthy()
-    await user.click(screen.getByRole("tab", { name: /02\s*Authenticate/ }))
+    await user.click(screen.getByRole("tab", { name: /02\s*Run/ }))
     expect(
       screen.getByRole("region", {
-        name: "Authenticate overview and explanation",
+        name: "Run overview and explanation",
       }).scrollTop
     ).toBe(0)
     await user.click(screen.getByRole("tab", { name: /01\s*Use/ }))
@@ -160,15 +164,6 @@ describe("chapter interactions", () => {
     // Color/geometry checks require a rendering browser, reviewed separately.
     const options = { rules: { "color-contrast": { enabled: false } } }
     expect((await axe.run(container, options)).violations).toEqual([])
-    for (const [index, { label }] of commandWalkthrough.entries()) {
-      await user.click(
-        screen.getByRole("button", {
-          name: `0${index + 1} ${label}`,
-        })
-      )
-      expect(screen.getByRole("button", { name: "Play chapters" })).toBeTruthy()
-      expect((await axe.run(container, options)).violations).toEqual([])
-    }
     for (const chapter of chapters) {
       await user.click(
         screen.getByRole("tab", {
@@ -177,6 +172,19 @@ describe("chapter interactions", () => {
       )
       expect(screen.getByRole("article", { name: chapter.detail })).toBeTruthy()
       expect((await axe.run(document.body, options)).violations).toEqual([])
+      if (chapter.id !== "use" && chapter.id !== "run") continue
+      const examples = chapter.id === "use" ? useExamples : runExamples
+      for (const [index, { label }] of examples.entries()) {
+        await user.click(
+          screen.getByRole("button", {
+            name: `0${index + 1} ${label}`,
+          })
+        )
+        expect(
+          screen.getByRole("button", { name: "Play chapters" })
+        ).toBeTruthy()
+        expect((await axe.run(container, options)).violations).toEqual([])
+      }
     }
   })
 })

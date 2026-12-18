@@ -3,8 +3,8 @@
 A static marketing page built with React, Tailwind CSS, and shadcn components
 backed by Base UI. The visual design follows the approved dark Touch ID concept.
 
-The four chapters cover everyday commands, Mac authentication, verified folder
-sync, and recovery. Each has an overview illustration or walkthrough and an inline
+The five chapters cover shell workflows, running commands with secrets,
+Mac authentication, verified folder sync, and recovery. Each has an overview illustration or walkthrough and an inline
 Go deeper article grounded in the Key implementation.
 
 ## Production hosting
@@ -36,7 +36,7 @@ HTML at build time, then hydrates its controls in the browser. No application
 server is needed for hosting. The normal development server uses client rendering.
 Canonical and social URLs in `index.html` continue to target `key.tvr.works`.
 
-All four chapter overviews and articles are included in the initial HTML.
+All five chapter overviews and articles are included in the initial HTML.
 Inactive tab panels remain hidden and inert, and only the selected chapter
 mounts its demo. Selecting a chapter resets its reading pane to the overview.
 
@@ -52,7 +52,7 @@ the HTTP status on Cloudflare Pages after deployment.
 | Chapter labels, headlines, summaries, links, install commands | `src/content/chapters.ts`                                                 |
 | Hero copy and image composition                               | `src/components/hero.tsx`, `src/index.css`                                |
 | Colors, type, spacing, responsive layouts                     | `src/index.css`                                                           |
-| Feature demonstrations                                        | `src/components/{use,authenticate,sync,recover}-demo.tsx`                 |
+| Feature demonstrations                                        | `src/components/{command,authenticate,sync,recover}-demo.tsx`                 |
 | Deeper chapter content                                        | `src/content/chapter-details.ts`                                          |
 | Inline reading and scroll navigation                          | `src/components/chapter-reader.tsx`, `src/components/feature-details.tsx` |
 | Chapter duration and state transitions                        | `src/lib/playback.ts`                                                     |
@@ -61,8 +61,8 @@ the HTTP status on Cloudflare Pages after deployment.
 
 Update the technical copy against the evidence and release boundaries in
 `docs/chapter-content.md`. Keep chapter IDs stable. The hero is independent of selection, and each chapter uses
-the same overview and inline-article composition. PIV recovery is still planned:
-review product claims against the actual key release before publishing.
+the same overview and inline-article composition. Review product claims against the
+actual Key release before publishing.
 
 The approved photographic source is `assets/source/touch-id.png`. Run
 `npm run images` to regenerate responsive WebP variants and the social image.
@@ -72,7 +72,10 @@ the photographic hero brief is in `docs/hero-asset.md`. Earlier assets remain un
 `assets/` as design references; only `public/` is copied to the built site.
 
 Command examples and their explanations live in `src/content/command-walkthrough.ts`.
-Their order follows the entry lifecycle, and selection is manual.
+Use and Run share a terminal. Playback visits each example before advancing
+to the next chapter. Selecting an example pauses playback there.
+Run generates its command and
+mapping table from the same entries. The examples are illustrative and never execute.
 
 ## Component foundation
 
@@ -90,7 +93,8 @@ Review generated changes, especially if overwriting existing primitives. The
 Tabs wrapper forwards `orientation` to Base UI as well as its data attribute so
 the keyboard direction matches the responsive layout. The Scroll Area wrapper exposes viewport props for scrolling and focus. Desktop
 chapters share a contained overview/article surface; mobile articles use document
-scrolling. The chapter rail supplies playback visibility independently of article length.
+scrolling. Playback runs only while at least half of the active demo is visible,
+independently of the chapter navigation and article length.
 
 Dependencies are pinned to current stable releases as of September 6, 2026.
 Oxlint provides React, TypeScript, and accessibility linting. The scaffold's

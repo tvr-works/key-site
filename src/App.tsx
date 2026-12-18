@@ -7,7 +7,7 @@ export default function App() {
   return (
     <>
       <a href="#explore" className="skip-link">
-        Skip to explore key
+        Skip to explore Key
       </a>
       <main>
         <Hero />
